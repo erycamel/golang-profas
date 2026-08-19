@@ -20,6 +20,7 @@ func Routes(router *gin.Engine) {
 	authGroup := router.Group("/api/v1/auth")
 	authGroup.Use(middlewares.IsAuth())
 	{
+		authGroup.POST("/token/refresh", userController.HandleRefresh)
 		authGroup.GET("/user", userController.User)
 	}
 }

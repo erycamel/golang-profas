@@ -1,18 +1,21 @@
 package controllers
 
 import (
-	"github.com/gin-gonic/gin"
-	"github.com/golang-jwt/jwt/v5"
+	"fmt"
+	"log"
+	"net/http"
+	"os"
+	authModel "profas/internal/modules/auth/models"
 	"profas/internal/modules/user/requests/auth"
 	UserResponse "profas/internal/modules/user/responses"
 	UserService "profas/internal/modules/user/services"
-	uuid "github.com/google/uuid"
 	"profas/pkg/config"
 	"profas/pkg/errors"
-	"log"
-	"fmt"
-	"net/http"
 	"time"
+
+	"github.com/gin-gonic/gin"
+	"github.com/golang-jwt/jwt/v5"
+	uuid "github.com/google/uuid"
 )
 
 // TokenDetails ...
@@ -102,8 +105,8 @@ func (controller *Controller) HandleLogin(c *gin.Context) {
 		})
 		return
 	}
-	
-	fmt.Println("User logged in successfully:", user)
+
+	// fmt.Println("User logged in successfully:", user)
 
 	token, err := createJwt(user)
 	if err != nil {
@@ -113,7 +116,7 @@ func (controller *Controller) HandleLogin(c *gin.Context) {
 		return
 	}
 
-	log.Printf("The user logged in successfully with a name %s \n", user.Name)
+	// log.Printf("The user logged in successfully with a name %s \n", user.Name)
 	c.JSON(http.StatusOK, gin.H{
 		"token":   token,
 		"message": "User logged in successfully",
@@ -134,8 +137,8 @@ func createJwt(user UserResponse.User) (*TokenDetails, error) {
 
 	td.RtExpires = time.Now().Add(time.Hour * 24 * 7).Unix()
 	td.RefreshUUID = uuid.New().String()
-	fmt.Println("Creating JWT for user:", td.AccessUUID, "with expiration:", td.AtExpires)
-	fmt.Println("Creating Refresh JWT for user:", td.RefreshUUID, "with expiration:", td.RtExpires)
+	// fmt.Println("Creating JWT for user:", td.AccessUUID, "with expiration:", td.AtExpires)
+	// fmt.Println("Creating Refresh JWT for user:", td.RefreshUUID, "with expiration:", td.RtExpires)
 
 	var err error
 	//Creating Access Token
@@ -161,14 +164,32 @@ func createJwt(user UserResponse.User) (*TokenDetails, error) {
 		return nil, err
 	}
 	return td, nil
-	// claims := jwt.NewWithClaims(jwt.SigningMethodHS256, jwt.MapClaims{
-	// 	"sub": user.ID,
-	// 	"exp": time.Now().Add(time.Hour * 24).Unix(),
-	// })
-	// // Sign the claim with a secret key
-	// token, err := claims.SignedString([]byte(cfg.Jwt.Secret))
-	// if err != nil {
-	// 	return "", err
-	// }
-	// return token, nil
+}
+
+func (controller *Controller) HandleRefresh(c *gin.Context) {
+
+	var tokenForm authModel.Token
+
+	if c.ShouldBindJSON(&tokenForm) != nil {
+		c.JSON(http.StatusNotAcceptable, gin.H{"message": "Invalid form", "form": tokenForm})
+		c.Abort()
+		return
+	}
+
+	//verify the token
+	token, err := jwt.Parse(tokenForm.RefreshToken, func(token *jwt.Token) (interface{}, error) {
+		//Make sure that the token method conform to "SigningMethodHMAC"
+		if _, ok := token.Method.(*jwt.SigningMethodHMAC); !ok {
+			return nil, fmt.Errorf("unexpected signing method: %v", token.Header["alg"])
+		}
+		return []byte(os.Getenv("REFRESH_SECRET")), nil
+	})
+
+	//if there is an error, the token must have expired
+	if err != nil {
+		c.JSON(http.StatusUnauthorized, gin.H{"message 1": "Invalid authorization, please login again"})
+		return
+	}
+	fmt.Println(token)
+
 }
