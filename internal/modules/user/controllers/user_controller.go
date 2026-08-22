@@ -1,11 +1,8 @@
 package controllers
 
 import (
-	"fmt"
 	"log"
 	"net/http"
-	"os"
-	authModel "profas/internal/modules/auth/models"
 	"profas/internal/modules/user/requests/auth"
 	UserResponse "profas/internal/modules/user/responses"
 	UserService "profas/internal/modules/user/services"
@@ -134,10 +131,10 @@ func createJwt(user UserResponse.User) (*TokenDetails, error) {
 	td := &TokenDetails{}
 	td.AtExpires = time.Now().Add(time.Minute * 15).Unix()
 	td.AccessUUID = uuid.New().String()
+	// fmt.Println("Creating JWT for user:", td.AccessUUID, "with expiration:", td.AtExpires)
 
 	td.RtExpires = time.Now().Add(time.Hour * 24 * 7).Unix()
 	td.RefreshUUID = uuid.New().String()
-	// fmt.Println("Creating JWT for user:", td.AccessUUID, "with expiration:", td.AtExpires)
 	// fmt.Println("Creating Refresh JWT for user:", td.RefreshUUID, "with expiration:", td.RtExpires)
 
 	var err error
@@ -164,32 +161,4 @@ func createJwt(user UserResponse.User) (*TokenDetails, error) {
 		return nil, err
 	}
 	return td, nil
-}
-
-func (controller *Controller) HandleRefresh(c *gin.Context) {
-
-	var tokenForm authModel.Token
-
-	if c.ShouldBindJSON(&tokenForm) != nil {
-		c.JSON(http.StatusNotAcceptable, gin.H{"message": "Invalid form", "form": tokenForm})
-		c.Abort()
-		return
-	}
-
-	//verify the token
-	token, err := jwt.Parse(tokenForm.RefreshToken, func(token *jwt.Token) (interface{}, error) {
-		//Make sure that the token method conform to "SigningMethodHMAC"
-		if _, ok := token.Method.(*jwt.SigningMethodHMAC); !ok {
-			return nil, fmt.Errorf("unexpected signing method: %v", token.Header["alg"])
-		}
-		return []byte(os.Getenv("REFRESH_SECRET")), nil
-	})
-
-	//if there is an error, the token must have expired
-	if err != nil {
-		c.JSON(http.StatusUnauthorized, gin.H{"message 1": "Invalid authorization, please login again"})
-		return
-	}
-	fmt.Println(token)
-
 }

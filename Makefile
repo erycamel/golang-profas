@@ -32,10 +32,10 @@ install_packages:
 	@go get -u github.com/gin-gonic/gin
 	@go get -u github.com/golang-jwt/jwt/v5
 	@go get -u github.com/google/uuid
+	@go get -u github.com/redis/go-redis/v9
 # 	@go get -u github.com/gin-gonic/gin/binding
 # 	@go get -u github.com/gin-contrib/gzip
 # 	@go get -u github.com/go-playground/validator/v10
-# 	@go get -u github.com/go-redis/redis/v7
 # 	@go get -u github.com/go-sql-driver/mysql
 # 	@go get -u github.com/jmoiron/sqlx
 # 	@go get -u golang.org/x/crypto/bcrypt

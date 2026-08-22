@@ -6,8 +6,15 @@ import (
 	UserRepository "profas/internal/modules/user/repositories"
 	"profas/internal/modules/user/requests/auth"
 	UserResponse "profas/internal/modules/user/responses"
+
 	"golang.org/x/crypto/bcrypt"
 )
+
+type UserServiceInterface interface {
+	Create(request auth.RegisterRequest) (UserResponse.User, error)
+	CheckUserExists(email string) bool
+	HandleUserLogin(request auth.LoginRequest) (UserResponse.User, error)
+}
 
 type UserService struct {
 	userRepository UserRepository.UserRepositoryInterface
@@ -53,8 +60,8 @@ func (userService *UserService) CheckUserExists(email string) bool {
 
 func (userService *UserService) HandleUserLogin(request auth.LoginRequest) (UserResponse.User, error) {
 	var response UserResponse.User
-	existsUser := userService.userRepository.FindByEmail(request.Email)
 
+	existsUser := userService.userRepository.FindByEmail(request.Email)
 	if existsUser.ID == 0 {
 		return response, errors.New("invalid credentials")
 	}

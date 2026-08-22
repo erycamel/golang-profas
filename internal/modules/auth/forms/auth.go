@@ -1,4 +1,4 @@
-package models
+package forms
 
 // Token ...
 type Token struct {

@@ -20,7 +20,7 @@ func Connect() {
 	)
 
 	db, err := gorm.Open(mysql.Open(dsn), &gorm.Config{})
-
+	fmt.Println("Database connected ", dsn)
 	if err != nil {
 		log.Fatal("Cannot connect to database")
 		return
